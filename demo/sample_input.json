@@ -1,0 +1,7 @@
+{
+  "dataset": "synthetic-facility-sample",
+  "records": [
+    {"id": "SYN-001", "district": "Example District", "registry_status": "listed"},
+    {"id": "SYN-002", "district": "Example District", "registry_status": "listed"}
+  ]
+}
