@@ -1,65 +1,71 @@
 # Agentic Engineering Runtime
 
-**A small public portfolio for evidence-driven software delivery.** This repository makes one engineering principle concrete: generated work should pass explicit, deterministic checks before it is accepted.
+**From probabilistic agents to governed software delivery.**
 
-The implementation here is an intentionally small, synthetic example. It is not a release of a private runtime, an autonomous coding agent, or a production workflow.
+A minimal reference implementation of contract-driven execution, deterministic policy enforcement, independent evidence verification and recoverable execution state. The engineering question is not whether an agent can produce an artifact, but whether a system can reliably decide when that artifact is ready.
 
-## Run the demonstration
+I build AI-powered software delivery systems as an independent founder. This public sample isolates a small, generalizable part of that engineering approach; my production systems and client work remain private.
 
-Requirements: Python 3.10 or newer; no third-party packages.
+## Try it
+
+Python 3.10+; no dependencies, keys or model API.
 
 ```sh
-python3 demo/run.py
+python3 -m demo.run
 python3 -m unittest discover -s tests -v
 ```
 
-The demo loads two fictional facility records, asks a deterministic worker stub to draft a summary, and checks each claim against the input evidence. The first draft includes an unsupported claim about operational status and is rejected. The worker stub removes it; the corrected draft passes. The output is stable across runs and contains no real health records.
+The interchangeable offline worker proposes a summary of fictional facility records, including an unsupported claim about operational status. The policy gate rejects it. The worker receives the actual rejection reason and removes the unsupported claim. A separate verifier recomputes the remaining claim from the source records before acceptance. The runtime records the transitions and bounds the number of attempts.
 
-This is a demonstration of a gated workflow, not a benchmark or a claim that an LLM autonomously produced the result.
+Pause and resume in separate processes:
 
-## Conceptual architecture
+```sh
+python3 -m demo.run --state .demo-state.json --pause-after-reject
+python3 -m demo.run --state .demo-state.json --resume
+```
+
+The checkpoint binds the task contract and input evidence, preserves rejection feedback and rejects inconsistent state or a changed input. Use a new checkpoint path to start another run.
+
+## Architecture
 
 ```mermaid
-flowchart LR
-    I[Scoped task and synthetic inputs] --> W[Worker: proposes an artifact]
-    W --> G{Deterministic evidence and policy gates}
-    G -- reject with reasons --> W
-    G -- accept --> A[Accepted artifact and audit trace]
-    H[Human-defined scope and rules] --> W
-    H --> G
+flowchart TD
+    C[Task contract and scoped evidence] --> W[Interchangeable worker]
+    W --> P{Policy gate}
+    P -- pass --> V{Separate evidence verifier}
+    P -- rejection --> R[Bounded recovery]
+    V -- rejection --> R
+    R -- feedback --> W
+    R -- exhausted --> F[Failed]
+    V -- pass --> A[Accepted artifact]
+    W -. checkpoint .-> S[(Execution state)]
+    R -. checkpoint .-> S
+    A -. checkpoint .-> S
 ```
 
-See [the architecture note](ARCHITECTURE.md) for boundaries, failure behavior, and what this sample leaves out.
+| Principle | Public implementation |
+| --- | --- |
+| Contract | Machine-readable scope, permitted operation, required claims, attempt budget |
+| Governance | Fail-closed validation of proposed artifacts; no acceptance without a permitted operation and required claims |
+| Independent verification | A separate deterministic component recomputes claims from source evidence |
+| Continuity | Atomic checkpoint replacement, input fingerprint, validated state transitions and resume |
+| Recovery | Feedback-driven retries with a hard attempt limit |
+| Evidence | Reproducible offline tests for success, rejection, retry exhaustion, malformed artifacts and checkpoint integrity |
 
-## Public work sample: Peru Health Map
+See [architecture and boundaries](ARCHITECTURE.md).
 
-[Peru Health Map](https://github.com/manuelpastorv/peru-health-map) is a separate public data product. Its public repository includes implementation contracts, execution receipts, data-source notes, and a deployed [map](https://manuelpastorv.github.io/peru-health-map/). Those materials can be inspected directly; this repository does not claim they were produced by the sample runtime above.
+## Public work: Peru Health Map
 
-Selected evidence:
+[Live map](https://manuelpastorv.github.io/peru-health-map/) · [Source repository](https://github.com/manuelpastorv/peru-health-map)
 
-- [Product status and documented scope](https://github.com/manuelpastorv/peru-health-map/blob/main/contracts/PRODUCT_STATUS.md) describes deployed layers and limitations, including where evidence is insufficient to activate a layer.
-- [PHA-027 contract](https://github.com/manuelpastorv/peru-health-map/blob/main/contracts/PHA-027.json) records acceptance criteria for exact territorial code matching and avoiding unsupported conclusions when no facility records match.
-- [PHA-040 execution receipt](https://github.com/manuelpastorv/peru-health-map/blob/main/docs/EXECUTION_RECEIPT_PHA-040.md) documents the responsive redesign and its reported checks. It explicitly distinguishes local verification from public deployment verification.
+A separate public data product for exploring territorial health evidence in Peru. It publishes engineering artifacts that make its implementation and limitations inspectable:
 
-These links are evidence of a public project and its published engineering artifacts, not independent validation of every product claim. Consult the linked records for their scope and caveats.
+- [Territorial matching contract](https://github.com/manuelpastorv/peru-health-map/blob/main/contracts/PHA-027.json) — explicit acceptance criteria for exact territorial matching and unsupported conclusions.
+- [Execution receipt](https://github.com/manuelpastorv/peru-health-map/blob/main/docs/EXECUTION_RECEIPT_PHA-040.md) — documented responsive redesign and reported verification.
+- [Product status](https://github.com/manuelpastorv/peru-health-map/blob/main/contracts/PRODUCT_STATUS.md) — deployed scope, gaps and evidence limits.
 
-## What is public here
+These are public work samples, not a claim that this small reference runtime generated the map.
 
-- A conceptual architecture and a small, runnable example of evidence checks and correction.
-- Synthetic fixtures, deterministic tests, and a minimal CI workflow.
-- Links to public Peru Health Map artifacts, with their original attribution and caveats.
+## Scope
 
-No customer code or data, credentials, private prompts, policies, internal metrics, or proprietary orchestration logic are included.
-
-## Repository map
-
-```text
-ARCHITECTURE.md          Conceptual system boundaries
-demo/                    Synthetic input and deterministic workflow
-tests/                   Unit tests for rejection and acceptance gates
-.github/workflows/        Repeatable CI check
-```
-
-## Status
-
-This is a public engineering sample. The demo validates its own narrow rules; it does not establish production readiness, model quality, customer outcomes, or performance improvements.
+The worker is a deterministic stub, not a live LLM. Verification covers the declared synthetic rules, not general truth or production readiness. The sample does not execute external tools, sandbox untrusted code, coordinate concurrent agents, or authenticate checkpoints. It assumes a trusted local process and single checkpoint writer. Private orchestration, optimization, prompts, domain policies and customer information are intentionally excluded.

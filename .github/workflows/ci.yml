@@ -1,9 +1,7 @@
 name: CI
-
 on:
   push:
   pull_request:
-
 jobs:
   deterministic-demo:
     runs-on: ubuntu-latest
@@ -13,4 +11,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -v
-      - run: python demo/run.py
+      - run: python -m demo.run
+      - run: |
+          python -m demo.run --state .demo-state.json --pause-after-reject
+          python -m demo.run --state .demo-state.json --resume

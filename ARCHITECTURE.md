@@ -1,38 +1,32 @@
-# Conceptual architecture
+# Reference architecture
 
-This diagram describes a general delivery pattern. It is not a disclosure of any private implementation.
+The runtime separates **proposal** from **authority to accept**. A worker supplies an artifact; the runtime owns the contract, gates, state machine and acceptance transition. The worker receives a copy of the input to prevent accidental mutation of verifier-owned evidence.
+
+## Execution contract and states
+
+The JSON contract specifies a task identifier, permitted operation, allowed claim operators, required claims and maximum attempts. A malformed or incomplete proposal fails the policy gate before evidence verification. The separate verifier evaluates supported claims against the input fixture.
 
 ```mermaid
-flowchart TB
-    S[Human-owned task scope and acceptance criteria]
-    C[Context and approved source material]
-    P[Worker proposes a change or artifact]
-    V[Deterministic validation]
-    R[Independent review or policy checks]
-    D{All required gates pass?}
-    F[Return explicit failure reasons]
-    O[Accept artifact with evidence and trace]
-    S --> P
-    C --> P
-    P --> V --> R --> D
-    D -- No --> F --> P
-    D -- Yes --> O
-    S --> V
-    S --> R
+stateDiagram-v2
+    [*] --> READY
+    READY --> PROPOSED
+    READY --> FAILED
+    PROPOSED --> REJECTED
+    PROPOSED --> VERIFIED
+    REJECTED --> PROPOSED
+    REJECTED --> FAILED
+    VERIFIED --> ACCEPTED
+    VERIFIED --> FAILED
+    ACCEPTED --> [*]
+    FAILED --> [*]
 ```
 
-## Responsibilities
+On rejection, the recorded reasons become the next worker input. Exhausting the attempt budget ends the run without an accepted artifact. An exception in the worker fails the task rather than silently passing.
 
-- **Scope:** a human defines the task, allowed inputs, and acceptance criteria.
-- **Worker:** proposes an artifact. It may be a model, a person, or a deterministic component; this repository uses a deterministic stub.
-- **Gates:** validate explicit invariants such as schema, allowed fields, and whether claims are supported by supplied evidence.
-- **Correction:** a rejection returns concrete reasons to the worker. A retry is bounded; repeated failure stops the workflow.
-- **Trace:** retain the input fixture, gate outcomes, and final artifact so the demonstration is reproducible.
+Each transition writes a checkpoint with the input fingerprint, attempt counter, current artifact and event history. Resume validates the fingerprint and transition sequence and rechecks any verified or accepted artifact. Atomic replacement avoids a partially written checkpoint during an ordinary process interruption; it is not a transactional database or authenticated log.
 
-## Failure behavior
+## Boundaries and limitations
 
-The sample fails closed: a missing field or unsupported claim blocks acceptance. A passing gate means only that the sample's declared rules passed for this fixture. It does not prove the source is true, the rules are complete, or the output is useful in a real decision.
+The sample has one writer and a trusted local runtime. Worker and verifier are separate components, not separate security principals. The operation field is an artifact-level policy: no external command, network call or tool is executed. A caller with filesystem access can rewrite checkpoint history; the input digest and consistency checks are not cryptographic authentication. Concurrent execution, crash durability across power loss, model adapters, tool authorization, and adaptive governance belong outside this small example.
 
-## Deliberate limits
-
-There is no model API, tool execution, multi-agent coordination, secret handling, customer data, production deployment, or adaptive policy learning in this repository. Those capabilities should not be inferred from this conceptual overview.
+No proprietary runtime code or customer material is used. The public health map is independent evidence of work, not proof of this sample's effectiveness at enterprise scale.

@@ -1,2 +1,4 @@
 __pycache__/
 *.py[cod]
+.demo-state.json
+.demo-state.json.tmp
