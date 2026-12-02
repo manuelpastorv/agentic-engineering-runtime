@@ -1,0 +1,12 @@
+{
+  "task_id": "facility-registry-summary",
+  "allowed_operation": "publish_summary",
+  "allowed_claims": {
+    "id": "count",
+    "district": "all_equal"
+  },
+  "required_fields": [
+    "id"
+  ],
+  "max_attempts": 2
+}
