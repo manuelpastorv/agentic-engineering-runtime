@@ -27,6 +27,6 @@ Each transition writes a checkpoint with the input fingerprint, attempt counter,
 
 ## Boundaries and limitations
 
-The sample has one writer and a trusted local runtime. Worker and verifier are separate components, not separate security principals. The operation field is an artifact-level policy: no external command, network call or tool is executed. A caller with filesystem access can rewrite checkpoint history; the input digest and consistency checks are not cryptographic authentication. Concurrent execution, crash durability across power loss, model adapters, tool authorization, and adaptive governance belong outside this small example.
+The sample has one writer and a trusted local runtime. Worker and verifier are separate components, not separate security principals. The operation field is an artifact-level policy: no external command, network call or tool is executed. A caller with filesystem access can rewrite checkpoint history; the input digest and consistency checks are not cryptographic authentication. Concurrent execution, crash durability across power loss, tool authorization and adaptive governance belong outside this small example. The optional model adapter submits only the synthetic fixture to a model API, returns a JSON proposal, and has no tool access; its response remains subject to the same gates.
 
 No proprietary runtime code or customer material is used. The public health map is independent evidence of work, not proof of this sample's effectiveness at enterprise scale.

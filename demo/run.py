@@ -7,12 +7,15 @@ from pathlib import Path
 import tempfile
 
 from demo.runtime import Runtime
+from demo.model_worker import ModelWorker
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, help="persistent checkpoint path")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--worker", choices=("offline", "model"), default="offline",
+                        help="offline by default; model sends only the synthetic fixture")
     parser.add_argument("--pause-after-reject", action="store_true")
     args = parser.parse_args()
     if (args.resume or args.pause_after_reject) and args.state is None:
@@ -21,8 +24,9 @@ def main():
     contract = json.loads((root / "task_contract.json").read_text())
     records = json.loads((root / "sample_input.json").read_text())["records"]
     with tempfile.TemporaryDirectory() as directory:
-        runtime = Runtime(contract, records, args.state or Path(directory) / "state.json")
         try:
+            worker = ModelWorker() if args.worker == "model" else None
+            runtime = Runtime(contract, records, args.state or Path(directory) / "state.json", worker)
             state = runtime.run(resume=args.resume, pause_after_reject=args.pause_after_reject)
         except (OSError, ValueError, TypeError, KeyError) as error:
             print(f"Runtime refused execution: {error}")
