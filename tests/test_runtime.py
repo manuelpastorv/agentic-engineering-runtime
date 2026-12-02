@@ -33,6 +33,11 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("operational_status", state["events"][1]["feedback"][0])
         self.assertEqual(state["attempt"], 2)
 
+    def test_resume_initial_checkpoint(self):
+        self.runtime._save({"input_digest": self.runtime.input_digest, "status": "READY",
+                            "attempt": 0, "feedback": [], "artifact": None, "events": []})
+        self.assertEqual(self.runtime.run(resume=True)["status"], "ACCEPTED")
+
     def test_restart_from_checkpoint(self):
         state = self.runtime.run(pause_after_reject=True)
         self.assertEqual(state["status"], "REJECTED")

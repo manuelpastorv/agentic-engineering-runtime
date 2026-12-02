@@ -138,14 +138,21 @@ class Runtime:
             or not 0 <= state["attempt"] <= self.contract["max_attempts"]
             or not isinstance(state["feedback"], list)
             or any(not isinstance(f, str) for f in state["feedback"])
-            or not isinstance(state["events"], list) or not state["events"]):
+            or not isinstance(state["events"], list)):
             raise ValueError("invalid checkpoint or changed contract/evidence")
+        if not state["events"]:
+            if (state["status"], state["attempt"], state["feedback"], state["artifact"]) != ("READY", 0, [], None):
+                raise ValueError("invalid initial checkpoint")
+            return state
         previous, attempts = "READY", 0
         for event in state["events"]:
             if not isinstance(event, dict) or set(event) != {"status", "attempt", "feedback"}:
                 raise ValueError("invalid checkpoint event")
             target = event["status"]
-            if target not in TRANSITIONS[previous]:
+            if (not isinstance(target, str) or type(event["attempt"]) is not int
+                or not isinstance(event["feedback"], list)
+                or any(not isinstance(f, str) for f in event["feedback"])
+                or target not in TRANSITIONS[previous]):
                 raise ValueError("invalid checkpoint transition")
             attempts += target == "PROPOSED"
             if event["attempt"] != attempts:
